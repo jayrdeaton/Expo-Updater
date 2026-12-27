@@ -142,7 +142,7 @@ export const useUpdater = (options: UseUpdaterOptions = {}): UseUpdaterReturn =>
     runAutoCheck(autoPrompt)
 
     const subscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
-      if (/inactive|background/.test(appState.current) && nextState === 'active') {
+      if (/inactive|background/.test(appState.current ?? '') && nextState === 'active') {
         runAutoCheck(autoPrompt)
       }
       appState.current = nextState
