@@ -1,6 +1,6 @@
 {
   "name": "@rific/updater",
-  "version": "0.9.4",
+  "version": "0.10.0",
   "description": "OTA update hook for Expo apps: silent background fetch on foreground, manual check with a confirmation dialog, and an Update Ready toast in ./toast",
   "keywords": [
     "expo",
