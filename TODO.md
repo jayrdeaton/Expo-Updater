@@ -1,14 +1,5 @@
 # TODO
 
-## Take the update toast, as `@rific/updater/toast` (Jay, 2026-12-30: yes)
-
-From the 2026-12-30 audit of the `@rific` and `@tastic` packages. Its two halves are in packages that aren't about updates: `UpdateToast` in `@tastic/hud`, which apps that aren't games depend on for it, and `useUpdateErrorToast` in `@rific/toaster`.
-
-- **A new `./toast` entry** with both, and their tests. `@rific/toaster` and `@rific/auto-paper` become optional peers, needed only by that entry; the main one stays free of them. No loop: neither depends on this package.
-- **Then the old ones go:** hud's in the round its TODO.md describes, toaster's after hud and the shell have moved.
-- **Users:** `UpdateToast` in Ember-Vein, FreeRide, HexFleet, HowBig, ShiftingBorders and the shell; `useUpdateErrorToast` in DistantCousins, PickTastic, Sol13, Utility, Rific-Starter and the shell.
-- README: the new entry, in the same change.
-
 ## Code review of the apps (2026-12-24)
 
 From the 2026-12-24 review of the eleven released apps: this is the share of it that lands in this package. Each app's TODO.md has its own half under "Code review (2026-12-24)". Found by reading the apps' code and checked against this repo's `src` the same day. Nothing was run on a device.

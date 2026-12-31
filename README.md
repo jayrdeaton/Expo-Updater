@@ -1,6 +1,6 @@
 # @rific/updater
 
-OTA update hook for Expo apps. Checks for updates on launch and again whenever the app is foregrounded, prompting to restart as soon as one's found, and exposes a manual `check()` for settings screens. No surprise restarts - the user always confirms before the app reloads.
+OTA update hook for Expo apps. Checks for updates on launch and again whenever the app is foregrounded, prompting to restart as soon as one's found, and exposes a manual `check()` for settings screens. No surprise restarts - the user always confirms before the app reloads. `@rific/updater/toast` has a ready-made "Update Ready" toast for apps on [`@rific/toaster`](https://www.npmjs.com/package/@rific/toaster).
 
 **[Live demo](https://rific.jaydeaton.com/demos/updater)**: OTA updates don't exist on the web, so the full behavior needs iOS or Android.
 
@@ -26,7 +26,7 @@ It also works the other way: `checkAutomatically` only governs expo-updates' own
 npm install @rific/updater
 ```
 
-**Peer dependencies:** `expo-updates`, `expo-asset`, `expo-constants`, `react`, `react-native` (every Expo app has the two `expo-*` ones through `expo`). Optional: `expo-network`, for apps whose `checkAutomatically` is `WIFI_ONLY` (passed in as `expoNetwork`, see [Wi-Fi only](#wi-fi-only)).
+**Peer dependencies:** `expo-updates`, `expo-asset`, `expo-constants`, `react`, `react-native` (every Expo app has the two `expo-*` ones through `expo`). Optional: `expo-network`, for apps whose `checkAutomatically` is `WIFI_ONLY` (passed in as `expoNetwork`, see [Wi-Fi only](#wi-fi-only)); `@rific/toaster` (>=0.13.0) and `@rific/auto-paper` (>=0.16.0), for `@rific/updater/toast` only (see [The update toast](#the-update-toast)).
 
 ---
 
@@ -59,6 +59,34 @@ const { check, checking, updateReady } = useUpdater({
 ```
 
 `autoPrompt: false` is what makes `updateReady` a useful, persistent badge signal here - foreground fetches stage silently instead of immediately consuming the manifest into a dialog, so it stays `true` until the user taps through `check()`.
+
+### The update toast
+
+```tsx
+import { UpdateToast } from '@rific/updater/toast'
+
+<ToastProvider paper={RNPaper}>
+  <App />
+  <Toaster position='top' />
+  <UpdateToast hold={inMatch} />
+</ToastProvider>
+```
+
+`UpdateToast` is the app's background updater, said in a toast. Mount it once, inside `@rific/toaster`'s `ToastProvider`. It runs its own `useUpdater()`, so don't mount another that checks by itself beside it. An update downloads quietly, on launch and on coming back to the app, then a toast says "Update Ready" for 15 seconds, in the theme's primary color, and a tap on it restarts into the update. One that isn't tapped loads on the next fresh launch by itself, and each update is said once.
+
+Its one prop is `hold`: while it's true (a game's match is on), nothing is said and a toast that's already up comes down, and it's said once `hold` is false again. So a stray tap can't restart the app in the middle of something. A failed restart is said in an error toast.
+
+### Failures as a toast
+
+```tsx
+import { useUpdater } from '@rific/updater'
+import { useUpdateErrorToast } from '@rific/updater/toast'
+
+const onError = useUpdateErrorToast()
+const { check, checking } = useUpdater({ autoCheck: false, onError })
+```
+
+`useUpdateErrorToast(title?)` is an `onError` that says the message in an error toast, for a "Check for Updates" row of your own. `title` defaults to `'Update check failed'`.
 
 ### With a custom confirm dialog
 
@@ -193,7 +221,16 @@ interface UseUpdaterReturn {
 setReloadSplash({ image: number, darkImage?: number } | null)
 ```
 
-The splash art for the cover expo-updates shows while an update restarts the app (see [Restarting behind the splash](#restarting-behind-the-splash)). Module-wide: it covers every `useUpdater` instance in the app, including ones inside other packages (@tastic/hud's update dialog and Settings row). `null` goes back to the color alone.
+The splash art for the cover expo-updates shows while an update restarts the app (see [Restarting behind the splash](#restarting-behind-the-splash)). Module-wide: it covers every `useUpdater` instance in the app, including `UpdateToast`'s and ones inside other packages (a Settings page's update check). `null` goes back to the color alone.
+
+### `@rific/updater/toast`
+
+| Export | Description |
+|--------|-------------|
+| `UpdateToast` | The background updater, said in a toast (see [The update toast](#the-update-toast)). Props: `hold?: boolean` (`UpdateToastProps`). Draws nothing itself. |
+| `useUpdateErrorToast(title?)` | `(message: string) => void`, an `onError` that raises an error toast. The same function every render. |
+
+An entry of its own, so an app that doesn't use it needs neither `@rific/toaster` nor `@rific/auto-paper`.
 
 ---
 
@@ -237,7 +274,7 @@ publish.
 > **0.3.2 added a mount-time check:** `autoCheck` now also fetches once on mount, in addition to the existing foreground `AppState` listener - covering cold launch, which previously only got an update via native `expo-updates` (`checkAutomatically`), silently and outside this hook's confirm/reload flow. Any app with a bare root-layout `useUpdater()` (default `autoPrompt: true`) will now show the confirm dialog on cold launch too, not just on foreground return.
 
 - **Lumber** (`../Lumber`): account screen, shows version + update badge. Root layout's bare `useUpdater()` will start auto-prompting on upgrade unless changed.
-- **Utility** (`../Utility`): settings modal, uses `@rific/toaster` for `onError`. Same root-layout caveat as Lumber.
+- **Utility** (`../Utility`): settings modal, says `onError` in a toast. Same root-layout caveat as Lumber.
 - **Swirlio** (`../Swirlio`): top sheet; now just relies on the `autoPrompt` default rather than passing it explicitly.
 - Games (Setter, Hangman, Crumby, HexFleet, etc.) - call `useUpdater()` with no options, relying on the old silent-only default. Will start prompting on cold launch and on foreground return (not during active play - the listener only fires on a background→active transition) unless given `autoPrompt: false`.
 
